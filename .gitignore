@@ -1,0 +1,17 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyd
+*.so
+
+# Environments
+.env
+venv/
+env/
+
+# Editor/IDE specific files
+.vscode/
+.idea/
+
+# Logs
+*.log

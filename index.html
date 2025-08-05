@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Gasolineras</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 0;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+        }
+
+        .btn-secondary:hover {
+            background: #38a169;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e2e8f0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .location-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .file-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-item:hover {
+            background: #f7fafc;
+            border-color: #667eea;
+        }
+
+        .file-item.selected {
+            background: #ebf4ff;
+            border-color: #667eea;
+        }
+
+        .station-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .station-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .station-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+
+        .station-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .distance-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .fuel-prices {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .fuel-price {
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .fuel-type {
+            font-size: 0.85em;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+
+        .price {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+
+        .status-error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #fc8181;
+        }
+
+        .status-info {
+            background: #bee3f8;
+            color: #2a4e7c;
+            border: 1px solid #90cdf4;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            color: #718096;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+        }
+
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>🚗 Buscador de Gasolineras</h1>
+            <p>Encuentra las gasolineras más cercanas y compara precios</p>
+        </div>
+
+        <div class="container">
+            <!-- Tabs -->
+            <div class="tab-buttons">
+                <button 
+                    class="tab-button" 
+                    :class="{ active: activeTab === 'download' }"
+                    @click="activeTab = 'download'">
+                    📥 Descargar Datos
+                </button>
+                <button 
+                    class="tab-button" 
+                    :class="{ active: activeTab === 'search' }"
+                    @click="activeTab = 'search'">
+                    🔍 Buscar Gasolineras
+                </button>
+            </div>
+
+            <!-- Tab de Descarga -->
+            <div v-if="activeTab === 'download'">
+                <div class="card">
+                    <h2>Descargar Datos de Gasolineras</h2>
+                    <p style="margin: 15px 0; color: #718096;">
+                        Descarga los datos más recientes del Ministerio de Industria, Comercio y Turismo
+                    </p>
+                    
+                    <button 
+                        class="btn" 
+                        @click="startDownload" 
+                        :disabled="downloadStatus.status === 'downloading'">
+                        <span v-if="downloadStatus.status !== 'downloading'">📥 Iniciar Descarga</span>
+                        <span v-else><span class="spinner"></span> Descargando...</span>
+                    </button>
+                    
+                    <button 
+                        v-if="downloadStatus.error && downloadStatus.error.includes('conexión')"
+                        class="btn btn-secondary" 
+                        @click="startAlternativeDownload" 
+                        :disabled="downloadStatus.status === 'downloading'"
+                        style="margin-left: 10px;">
+                        🔄 Intentar Método Alternativo
+                    </button>
+
+                    <div v-if="downloadStatus.status === 'downloading'" class="progress-bar">
+                        <div class="progress-fill" :style="{ width: downloadStatus.progress + '%' }">
+                            {{ downloadStatus.progress }}%
+                        </div>
+                    </div>
+
+                    <div v-if="downloadStatus.status === 'completed'" class="status-message status-success">
+                        ✅ Descarga completada: {{ downloadStatus.filename }}
+                    </div>
+
+                    <div v-if="downloadStatus.error" class="status-message status-error">
+                        ❌ Error: {{ downloadStatus.error }}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Archivos Descargados</h3>
+                    <div v-if="files.length === 0" class="empty-state">
+                        <p>No hay archivos descargados</p>
+                    </div>
+                    <div v-else class="file-list">
+                        <div 
+                            v-for="file in files" 
+                            :key="file.filename"
+                            class="file-item"
+                            :class="{ selected: selectedFile === file.filename }"
+                            @click="selectedFile = file.filename">
+                            <strong>{{ file.filename }}</strong>
+                            <div style="font-size: 0.9em; color: #718096;">
+                                Tamaño: {{ formatFileSize(file.size) }} | 
+                                Fecha: {{ formatDate(file.created) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab de Búsqueda -->
+            <div v-if="activeTab === 'search'">
+                <div class="card">
+                    <h2>Configurar Búsqueda</h2>
+                    
+                    <div class="form-group">
+                        <label>Archivo de datos</label>
+                        <select v-model="selectedFile" class="form-control">
+                            <option value="">Selecciona un archivo</option>
+                            <option v-for="file in files" :key="file.filename" :value="file.filename">
+                                {{ file.filename }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ubicación</label>
+                        <div class="location-buttons">
+                            <button class="btn btn-secondary" @click="getGeolocation">
+                                📍 Usar mi ubicación
+                            </button>
+                            <button class="btn btn-secondary" @click="getLocationByIP">
+                                🌐 Ubicación por IP
+                            </button>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <input 
+                                v-model.number="searchParams.latitude" 
+                                type="number" 
+                                step="0.000001"
+                                placeholder="Latitud" 
+                                class="form-control">
+                            <input 
+                                v-model.number="searchParams.longitude" 
+                                type="number" 
+                                step="0.000001"
+                                placeholder="Longitud" 
+                                class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="filters">
+                        <div class="form-group">
+                            <label>Distancia máxima (km)</label>
+                            <input 
+                                v-model.number="searchParams.maxDistance" 
+                                type="number" 
+                                min="1" 
+                                max="50"
+                                class="form-control">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Tipo de combustible</label>
+                            <select v-model="searchParams.fuelType" class="form-control">
+                                <option value="">Todos</option>
+                                <option value="gasolina95">Gasolina 95</option>
+                                <option value="gasolina98">Gasolina 98</option>
+                                <option value="gasoleo">Gasóleo A</option>
+                                <option value="gasoleoPlus">Gasóleo Premium</option>
+                                <option value="glp">GLP</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Empresa</label>
+                            <select v-model="searchParams.company" class="form-control">
+                                <option value="">Todas</option>
+                                <option v-for="company in companies" :key="company" :value="company">
+                                    {{ company }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button 
+                        class="btn" 
+                        @click="searchStations" 
+                        :disabled="!canSearch || searching">
+                        <span v-if="!searching">🔍 Buscar Gasolineras</span>
+                        <span v-else><span class="spinner"></span> Buscando...</span>
+                    </button>
+                </div>
+
+                <!-- Resultados -->
+                <div v-if="searchResults" class="card">
+                    <h3>Resultados ({{ searchResults.total }} gasolineras encontradas)</h3>
+                    
+                    <div v-if="searchResults.results.length === 0" class="empty-state">
+                        <p>No se encontraron gasolineras con los criterios especificados</p>
+                    </div>
+
+                    <div v-else>
+                        <div v-for="station in searchResults.results" :key="station.id" class="station-card">
+                            <div class="station-header">
+                                <div>
+                                    <div class="station-name">{{ station.name }}</div>
+                                    <div style="color: #718096; font-size: 0.9em;">
+                                        {{ station.address }}<br>
+                                        {{ station.locality }}, {{ station.province }}
+                                    </div>
+                                    <div v-if="station.schedule" style="color: #48bb78; font-size: 0.85em; margin-top: 5px;">
+                                        🕐 {{ station.schedule }}
+                                    </div>
+                                </div>
+                                <div class="distance-badge">
+                                    {{ station.distance }} km
+                                </div>
+                            </div>
+                            
+                            <div class="fuel-prices">
+                                <div v-for="(price, fuel) in station.prices" :key="fuel" class="fuel-price">
+                                    <div class="fuel-type">{{ getFuelName(fuel) }}</div>
+                                    <div class="price">{{ price.toFixed(3) }} €</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    activeTab: 'download',
+                    apiUrl: '/api',  // Ruta relativa cuando se sirve desde Flask
+                    downloadStatus: {
+                        status: 'idle',
+                        progress: 0,
+                        filename: null,
+                        error: null
+                    },
+                    files: [],
+                    selectedFile: '',
+                    searchParams: {
+                        latitude: null,
+                        longitude: null,
+                        maxDistance: 10,
+                        fuelType: '',
+                        company: ''
+                    },
+                    companies: [],
+                    searchResults: null,
+                    searching: false
+                }
+            },
+            computed: {
+                canSearch() {
+                    return this.selectedFile && 
+                           this.searchParams.latitude && 
+                           this.searchParams.longitude;
+                }
+            },
+            mounted() {
+                this.loadFiles();
+                this.pollDownloadStatus();
+            },
+            methods: {
+                async startDownload() {
+                    try {
+                        // Primero probar la conexión
+                        this.downloadStatus.status = 'downloading';
+                        this.downloadStatus.error = null;
+                        
+                        await axios.post(`${this.apiUrl}/download`);
+                    } catch (error) {
+                        console.error('Error al iniciar descarga:', error);
+                        this.downloadStatus.error = 'Error al iniciar la descarga. Verifica tu conexión a internet.';
+                        this.downloadStatus.status = 'error';
+                    }
+                },
+
+                async startAlternativeDownload() {
+                    try {
+                        this.downloadStatus.status = 'downloading';
+                        this.downloadStatus.error = null;
+                        
+                        await axios.post(`${this.apiUrl}/download/alternative`);
+                    } catch (error) {
+                        console.error('Error al iniciar descarga alternativa:', error);
+                        this.downloadStatus.error = 'Error al iniciar la descarga alternativa';
+                        this.downloadStatus.status = 'error';
+                    }
+                },
+
+                async pollDownloadStatus() {
+                    setInterval(async () => {
+                        if (this.downloadStatus.status === 'downloading') {
+                            try {
+                                const response = await axios.get(`${this.apiUrl}/download/status`);
+                                this.downloadStatus = response.data;
+                                
+                                if (response.data.status === 'completed') {
+                                    this.loadFiles();
+                                }
+                            } catch (error) {
+                                console.error('Error al obtener estado:', error);
+                            }
+                        }
+                    }, 1000);
+                },
+
+                async loadFiles() {
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/files`);
+                        this.files = response.data;
+                        
+                        // Seleccionar el archivo más reciente si no hay ninguno seleccionado
+                        if (!this.selectedFile && this.files.length > 0) {
+                            this.selectedFile = this.files[0].filename;
+                        }
+                    } catch (error) {
+                        console.error('Error al cargar archivos:', error);
+                    }
+                },
+
+                async getGeolocation() {
+                    if (!navigator.geolocation) {
+                        alert('La geolocalización no está soportada en tu navegador');
+                        return;
+                    }
+
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            this.searchParams.latitude = position.coords.latitude;
+                            this.searchParams.longitude = position.coords.longitude;
+                            this.showLocationMessage('Ubicación obtenida correctamente');
+                        },
+                        (error) => {
+                            console.error('Error al obtener ubicación:', error);
+                            alert('No se pudo obtener tu ubicación. Por favor, introdúcela manualmente.');
+                        }
+                    );
+                },
+
+                async getLocationByIP() {
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/location/ip`);
+                        this.searchParams.latitude = response.data.latitude;
+                        this.searchParams.longitude = response.data.longitude;
+                        this.showLocationMessage(`Ubicación aproximada: ${response.data.city}, ${response.data.country}`);
+                    } catch (error) {
+                        console.error('Error al obtener ubicación por IP:', error);
+                        alert('No se pudo obtener la ubicación por IP');
+                    }
+                },
+
+                showLocationMessage(message) {
+                    // Crear elemento temporal para mostrar mensaje
+                    const messageEl = document.createElement('div');
+                    messageEl.className = 'status-message status-info';
+                    messageEl.textContent = '📍 ' + message;
+                    messageEl.style.position = 'fixed';
+                    messageEl.style.top = '20px';
+                    messageEl.style.right = '20px';
+                    messageEl.style.zIndex = '1000';
+                    document.body.appendChild(messageEl);
+                    
+                    setTimeout(() => {
+                        messageEl.remove();
+                    }, 3000);
+                },
+
+                async searchStations() {
+                    if (!this.canSearch) return;
+
+                    this.searching = true;
+                    this.searchResults = null;
+
+                    try {
+                        const response = await axios.post(`${this.apiUrl}/stations/search`, {
+                            filename: this.selectedFile,
+                            latitude: this.searchParams.latitude,
+                            longitude: this.searchParams.longitude,
+                            maxDistance: this.searchParams.maxDistance,
+                            fuelType: this.searchParams.fuelType,
+                            company: this.searchParams.company
+                        });
+
+                        this.searchResults = response.data;
+                    } catch (error) {
+                        console.error('Error al buscar gasolineras:', error);
+                        alert('Error al buscar gasolineras');
+                    } finally {
+                        this.searching = false;
+                    }
+                },
+
+                getFuelName(fuel) {
+                    const names = {
+                        'gasolina95': 'Gasolina 95',
+                        'gasolina98': 'Gasolina 98',
+                        'gasoleo': 'Gasóleo A',
+                        'gasoleoPlus': 'Gasóleo Premium',
+                        'glp': 'GLP'
+                    };
+                    return names[fuel] || fuel;
+                },
+
+                formatFileSize(bytes) {
+                    if (bytes < 1024) return bytes + ' B';
+                    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+                },
+
+                formatDate(dateString) {
+                    const date = new Date(dateString);
+                    return date.toLocaleString('es-ES');
+                }
+            },
+            watch: {
+                selectedFile: async function(newFile) {
+                    if (newFile) {
+                        // Cargar empresas cuando se selecciona un archivo
+                        try {
+                            const response = await axios.get(`${this.apiUrl}/companies/${newFile}`);
+                            this.companies = response.data;
+                        } catch (error) {
+                            console.error('Error al cargar empresas:', error);
+                        }
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
